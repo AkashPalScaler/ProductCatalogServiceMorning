@@ -40,7 +40,7 @@ public class StorageProductService implements IProductService {
 
     @Override
     public List<Product> getAllProducts() {
-        return productRepo.findAll();
+        return productRepo.findAllByState(State.ACTIVE);
     }
 
 
