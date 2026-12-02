@@ -2,6 +2,7 @@ package com.scaler.productcatalogservice.services;
 
 import com.scaler.productcatalogservice.dtos.DummyJsonProductDto;
 import com.scaler.productcatalogservice.dtos.DummyJsonProductListDto;
+import com.scaler.productcatalogservice.dtos.ProductDto;
 import com.scaler.productcatalogservice.models.Category;
 import com.scaler.productcatalogservice.models.Product;
 import org.springframework.boot.restclient.RestTemplateBuilder;
@@ -52,6 +53,11 @@ public class DummyJsonProductService implements IProductService{
 
     @Override
     public Product replaceProduct(Product input, Long id) {
+        return null;
+    }
+
+    @Override
+    public Product updateProduct(ProductDto patch, Long id) {
         return null;
     }
 

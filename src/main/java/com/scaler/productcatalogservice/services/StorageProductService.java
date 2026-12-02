@@ -1,5 +1,7 @@
 package com.scaler.productcatalogservice.services;
 
+import com.scaler.productcatalogservice.dtos.ProductDto;
+import com.scaler.productcatalogservice.mappers.ProductMapper;
 import com.scaler.productcatalogservice.models.*;
 import com.scaler.productcatalogservice.repositories.CategoryRepository;
 import com.scaler.productcatalogservice.repositories.ProductRepository;
@@ -27,10 +29,12 @@ public class StorageProductService implements IProductService {
 
     private final ProductRepository productRepo;
     private final CategoryRepository categoryRepo;
+    private final ProductMapper productMapper;
 
-    public StorageProductService(ProductRepository productRepo, CategoryRepository categoryRepo) {
+    public StorageProductService(ProductRepository productRepo, CategoryRepository categoryRepo, ProductMapper productMapper) {
         this.productRepo = productRepo;
         this.categoryRepo = categoryRepo;
+        this.productMapper = productMapper;
     }
 
     @Override
@@ -88,6 +92,21 @@ public class StorageProductService implements IProductService {
         input.setLastUpdatedAt(new Date());
         input.setState(optionalProduct.get().getState());
         return productRepo.save(input);
+    }
+
+    @Override
+    @Transactional
+    public Product updateProduct(ProductDto patch, Long id) {
+        Optional<Product> optionalProduct = productRepo.findByIdAndState(id, State.ACTIVE);
+        if (optionalProduct.isEmpty()) {
+            return null;
+        }
+
+        Product product = productMapper.applyPatch(optionalProduct.get(), patch);
+        if (patch.getCategory() != null) {
+            product.setCategory(findOrCreateCategory(product.getCategory()));
+        }
+        return productRepo.save(product);
     }
 
     @Override

@@ -90,6 +90,15 @@ public class ProductController {
         return new ResponseEntity<>(productMapper.toDto(replaced), HttpStatus.OK);
     }
 
+    @PatchMapping("/products/{id}")
+    public ResponseEntity<ProductDto> updateProduct(@PathVariable("id") Long id, @RequestBody ProductDto productDto) {
+        Product updated = productService.updateProduct(productDto, id);
+        if (updated == null) {
+            return new ResponseEntity<>(HttpStatus.NOT_FOUND);
+        }
+        return new ResponseEntity<>(productMapper.toDto(updated), HttpStatus.OK);
+    }
+
     @DeleteMapping("/products/{id}")
     public ResponseEntity<Void> deleteProduct(@PathVariable("id") Long id) {
         if (!productService.deleteProduct(id)) {
@@ -110,3 +119,13 @@ public class ProductController {
 
 }
 // /products/id
+
+//Implement PATCH /products/{id}.
+//Rules: only the fields that are sent change. The id and createdAt never change. If a category is sent, find or create it by name with the existing helper. Return 404 if the product is missing or INACTIVE.
+//Work in this order:
+//        1. Add applyPatch(Product existing, ProductDto patch) to ProductMapper as an EMPTY method that returns existing, so tests compile.
+//        2. Add 4 tests for applyPatch to ProductMapperTest. Run: mvn -q test -Dtest=ProductMapperTest and show me that they FAIL for the right reason.
+//3. Implement applyPatch. Run the tests again until they pass.
+//4. Implement StorageProductService.updateProduct and add a @PatchMapping in ProductController.
+//        5. Run: mvn -q test -Dtest='ProductMapperTest,ArrayUtilTest' and then git diff --stat.
+//Do not touch anything else. Do not run the application.
