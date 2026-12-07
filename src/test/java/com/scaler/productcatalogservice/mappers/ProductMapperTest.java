@@ -10,6 +10,7 @@ import org.junit.jupiter.api.Test;
 
 import java.math.BigDecimal;
 import java.util.Date;
+import java.util.UUID;
 
 import static org.assertj.core.api.AssertionsForClassTypes.assertThat;
 
@@ -28,10 +29,12 @@ public class ProductMapperTest {
         //Arrange
 
         Category category = new Category();
-        category.setId(1L);
+        UUID categoryId = UUID.randomUUID();
+        category.setId(categoryId);
         category.setName("Apple");
+        UUID productId = UUID.randomUUID();
         Product product = new Product();
-        product.setId(1L);
+        product.setId(productId);
         product.setName("Macbook Pro");
         product.setDescription("14 inch Macbook Pro with nano display");
         product.setCategory(category);
@@ -40,7 +43,7 @@ public class ProductMapperTest {
         ProductDto productDto = productMapper.toDto(product);
 
         // Assert
-        assertThat(productDto.getId()).isEqualTo(1L);
+        assertThat(productDto.getId()).isEqualTo(productId);
         assertThat(productDto.getName()).isEqualTo("Macbook Pro");
         assertThat(productDto.getDescription()).isEqualTo("14 inch Macbook Pro with nano display");
         assertThat(productDto.getCategory().getName()).isEqualTo("Apple");
@@ -51,11 +54,12 @@ public class ProductMapperTest {
     public void toDto_productHavingNoCategorySet_ShouldCopyNullCategory() {
 
         Product product = new Product();
-        product.setId(1L);
+        UUID productId = UUID.randomUUID();
+        product.setId(productId);
         product.setName("Macbook Pro");
 
         ProductDto productDto = productMapper.toDto(product);
-        assertThat(productDto.getId()).isEqualTo(1L);
+        assertThat(productDto.getId()).isEqualTo(productId);
         assertThat(productDto.getName()).isEqualTo("Macbook Pro");
         assertThat(productDto.getDescription()).isNull();
     }
@@ -65,7 +69,8 @@ public class ProductMapperTest {
     public void applyPatch_onlyNameSet_ChangesOnlyName() {
         Date createdAt = new Date(1000L);
         Product existing = new Product();
-        existing.setId(1L);
+        UUID productId = UUID.randomUUID();
+        existing.setId(productId);
         existing.setCreatedAt(createdAt);
         existing.setName("Old name");
         existing.setDescription("Old description");
@@ -81,7 +86,7 @@ public class ProductMapperTest {
         assertThat(result.getDescription()).isEqualTo("Old description");
         assertThat(result.getPrice()).isEqualByComparingTo("10.00");
         assertThat(result.getImageUrl()).isEqualTo("old.png");
-        assertThat(result.getId()).isEqualTo(1L);
+        assertThat(result.getId()).isEqualTo(productId);
         assertThat(result.getCreatedAt()).isEqualTo(createdAt);
     }
 

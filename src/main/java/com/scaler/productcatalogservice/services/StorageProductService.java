@@ -15,6 +15,7 @@ import java.math.BigDecimal;
 import java.util.Date;
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 
 @Service
 @Primary
@@ -38,7 +39,7 @@ public class StorageProductService implements IProductService {
     }
 
     @Override
-    public Product getProductById(Long id) {
+    public Product getProductById(UUID id) {
         return productRepo.findByIdAndState(id, State.ACTIVE).orElse(null);
     }
 
@@ -80,7 +81,7 @@ public class StorageProductService implements IProductService {
 
     @Override
     @Transactional
-    public Product replaceProduct(Product input, Long id) {
+    public Product replaceProduct(Product input, UUID id) {
         Optional<Product> optionalProduct = productRepo.findByIdAndState(id, State.ACTIVE);
         if (optionalProduct.isEmpty()) {
             return null;
@@ -96,7 +97,7 @@ public class StorageProductService implements IProductService {
 
     @Override
     @Transactional
-    public Product updateProduct(ProductDto patch, Long id) {
+    public Product updateProduct(ProductDto patch, UUID id) {
         Optional<Product> optionalProduct = productRepo.findByIdAndState(id, State.ACTIVE);
         if (optionalProduct.isEmpty()) {
             return null;
@@ -111,7 +112,7 @@ public class StorageProductService implements IProductService {
 
     @Override
     @Transactional
-    public boolean deleteProduct(Long id) {
+    public boolean deleteProduct(UUID id) {
         Optional<Product> optionalProduct = productRepo.findByIdAndState(id, State.ACTIVE);
         if (optionalProduct.isEmpty()) {
             return false;

@@ -59,6 +59,7 @@ public class ProductMapper {
             CategoryDto category = new CategoryDto();
             category.setName(product.getCategory().getName());
             category.setDescription(product.getCategory().getDescription());
+            category.setId(product.getCategory().getId());
             productDto.setCategory(category);
         }
         return productDto;

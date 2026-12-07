@@ -25,3 +25,6 @@ public class Product extends BaseModel {
 // Always build bigDecimal from string, do not build from double
 // new BigDecimal("9.99")
 // Break till 8:30 AM
+
+// UUID_TO_BIN
+// BIN_TO_UUID

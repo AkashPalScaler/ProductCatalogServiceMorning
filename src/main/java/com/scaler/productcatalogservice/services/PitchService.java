@@ -17,7 +17,7 @@ import java.util.Map;
 
 @Service
 public class PitchService {
-    private final static String API = "https://api.groq.com/openai/v1/chat/completions";
+
     private final static String MODEL = "openai/gpt-oss-20b";
     private final static String REASONING_EFFORT = "low";
     private final static Integer MAX_TOKEN = 300;
@@ -25,10 +25,12 @@ public class PitchService {
 
     private final RestTemplate restTemplate;
     private final String apiKey;
+    private final String API;
 
-    public PitchService(RestTemplateBuilder builder, @Value("${groq.api-key}") String apiKey) {
+    public PitchService(RestTemplateBuilder builder, @Value("${groq.api-key}") String apiKey, @Value("${groq.api.url}") String url) {
         this.restTemplate = builder.build();
         this.apiKey = apiKey;
+        this.API = url;
     }
 
     public String generatePitch(Product product){

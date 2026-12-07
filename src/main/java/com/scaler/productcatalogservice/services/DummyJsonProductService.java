@@ -18,6 +18,7 @@ import org.springframework.web.client.RestTemplate;
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 @Service
 public class DummyJsonProductService implements IProductService{
     @Override
@@ -31,7 +32,7 @@ public class DummyJsonProductService implements IProductService{
         this.restTemplate = builder.build();
     }
     @Override
-    public Product getProductById(Long id) {
+    public Product getProductById(UUID id) {
         try{
             ResponseEntity<DummyJsonProductDto> responseEntity =
                     restTemplate.getForEntity("https://dummyjson.com/products/{id}", DummyJsonProductDto.class, id);
@@ -52,17 +53,17 @@ public class DummyJsonProductService implements IProductService{
     }
 
     @Override
-    public Product replaceProduct(Product input, Long id) {
+    public Product replaceProduct(Product input, UUID id) {
         return null;
     }
 
     @Override
-    public Product updateProduct(ProductDto patch, Long id) {
+    public Product updateProduct(ProductDto patch, UUID id) {
         return null;
     }
 
     @Override
-    public boolean deleteProduct(Long id) {
+    public boolean deleteProduct(UUID id) {
         return false;
     }
 
@@ -80,7 +81,6 @@ public class DummyJsonProductService implements IProductService{
 
     public Product from(DummyJsonProductDto dto) {
         Product product = new Product();
-        product.setId(dto.getId());
         product.setName(dto.getTitle());
         product.setDescription(dto.getDescription());
         product.setPrice(dto.getPrice());
