@@ -28,7 +28,7 @@ public class ProductController {
     private final IProductService supplierService;
     private final ProductMapper productMapper;
 
-    public ProductController(IProductService productService, PitchService pitchService, @Qualifier("dummyJsonProductService") IProductService supplierService, ProductMapper productMapper) {
+    public ProductController(@Qualifier("storageProductService") IProductService productService, PitchService pitchService, @Qualifier("dummyJsonProductService") IProductService supplierService, ProductMapper productMapper) {
         this.productService = productService;
         this.pitchService = pitchService;
         this.supplierService = supplierService;

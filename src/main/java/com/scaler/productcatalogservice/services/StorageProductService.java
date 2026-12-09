@@ -22,10 +22,12 @@ import java.util.UUID;
 public class StorageProductService implements IProductService {
     @Override
     public Page<Product> searchProducts(BigDecimal minPrice, BigDecimal maxPrice, Pageable pageable) {
-        if (minPrice != null && maxPrice != null) {
-            return productRepo.findByPriceBetweenAndState(minPrice, maxPrice, State.ACTIVE, pageable);
+        if (minPrice == null && maxPrice == null) {
+            return productRepo.findAllByState(State.ACTIVE, pageable);
         }
-        return productRepo.findAllByState(State.ACTIVE, pageable);
+        minPrice = minPrice == null ? BigDecimal.ZERO : minPrice;
+        maxPrice = maxPrice == null ? new BigDecimal("1000000") : maxPrice;
+        return productRepo.findByPriceBetweenAndState(minPrice, maxPrice, State.ACTIVE, pageable);
     }
 
     private final ProductRepository productRepo;
