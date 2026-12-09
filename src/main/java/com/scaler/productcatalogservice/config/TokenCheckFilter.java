@@ -1,5 +1,6 @@
 package com.scaler.productcatalogservice.config;
 
+import com.scaler.productcatalogservice.clients.AuthClient;
 import com.scaler.productcatalogservice.dtos.AuthUserDto;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
@@ -18,11 +19,9 @@ import java.io.IOException;
 @Component
 public class TokenCheckFilter extends OncePerRequestFilter {
 
-    private final RestTemplate restTemplate;
-    private final String authServiceUrl;
-    public TokenCheckFilter(RestTemplateBuilder restTemplateBuilder, @Value("${auth.service.url}")  String authServiceUrl) {
-        this.restTemplate = restTemplateBuilder.build();
-        this.authServiceUrl = authServiceUrl;
+    private final AuthClient authClient;
+    public TokenCheckFilter(AuthClient authClient) {
+        this.authClient = authClient;
     }
 
     @Override
@@ -45,12 +44,7 @@ public class TokenCheckFilter extends OncePerRequestFilter {
         }
         AuthUserDto authUserDto;
         try{
-            HttpHeaders headers = new HttpHeaders();
-//            headers.set("Authorization", authHeader);
-            headers.setBearerAuth(authHeader.substring("Bearer ".length()));
-
-            ResponseEntity<AuthUserDto> authUserDtoResponseEntity = restTemplate.exchange(authServiceUrl+"/auth/validate", HttpMethod.GET, new HttpEntity<>(headers),AuthUserDto.class);
-            authUserDto = authUserDtoResponseEntity.getBody();
+            authUserDto = authClient.getAuthUserDto(authHeader);
             System.out.println("Email : " + authUserDto.getEmail());
         }catch (HttpClientErrorException e){
             response.setStatus(HttpStatus.UNAUTHORIZED.value());
