@@ -35,6 +35,10 @@ public class TokenCheckFilter extends OncePerRequestFilter {
             filterChain.doFilter(request, response);
             return;
         }
+        if(request.getRequestURI().contains("search")) {
+            filterChain.doFilter(request, response);
+            return;
+        }
 
         String authHeader = request.getHeader("Authorization");
         if(authHeader == null || !authHeader.startsWith("Bearer ")) {
@@ -42,8 +46,10 @@ public class TokenCheckFilter extends OncePerRequestFilter {
             response.setStatus(HttpStatus.UNAUTHORIZED.value());
             return;
         }
+        System.out.println("TokenCheckFilter runs 2");
         AuthUserDto authUserDto;
         try{
+            System.out.println("Auth header: "+authHeader);
             authUserDto = authClient.getAuthUserDto(authHeader);
             System.out.println("Email : " + authUserDto.getEmail());
         }catch (HttpClientErrorException e){
