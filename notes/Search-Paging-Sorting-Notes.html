@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Search, Paging &amp; Sorting — Quick Notes</title>
+<style>
+  @page { size: A4; margin: 16mm 15mm; }
+  * { box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+    font-size: 10.5pt; line-height: 1.5; color: #1c2430; margin: 0;
+  }
+  h1 { font-size: 21pt; margin: 0 0 2mm; color: #0f172a; letter-spacing: -0.3px; }
+  .subtitle { color: #5b6778; font-size: 9.5pt; margin: 0 0 6mm; }
+  h2 {
+    font-size: 13pt; margin: 7mm 0 2mm; color: #0f172a;
+    border-bottom: 1.5px solid #d7dee8; padding-bottom: 1.2mm;
+    page-break-after: avoid;
+  }
+  h3 { font-size: 10.8pt; margin: 4mm 0 1.5mm; color: #243247; page-break-after: avoid; }
+  p { margin: 1.5mm 0; }
+  ul, ol { margin: 1.5mm 0; padding-left: 6mm; }
+  li { margin: 0.7mm 0; }
+  code {
+    font-family: "SF Mono", Menlo, Consolas, monospace; font-size: 9pt;
+    background: #eef2f7; padding: 0.3mm 1mm; border-radius: 2px; color: #0b3a67;
+  }
+  pre {
+    font-family: "SF Mono", Menlo, Consolas, monospace; font-size: 8.6pt; line-height: 1.45;
+    background: #0f172a; color: #e2e8f0; padding: 3mm 3.5mm; border-radius: 4px;
+    overflow: hidden; white-space: pre-wrap; margin: 2mm 0 3mm;
+    page-break-inside: avoid;
+  }
+  pre code { background: none; color: inherit; padding: 0; font-size: inherit; }
+  table { width: 100%; border-collapse: collapse; margin: 2mm 0 3mm; font-size: 9.5pt; page-break-inside: avoid; }
+  th, td { border: 1px solid #cfd8e3; padding: 1.8mm 2.2mm; text-align: left; vertical-align: top; }
+  th { background: #eef2f7; color: #243247; font-weight: 600; }
+  .callout {
+    background: #f0f7ff; border-left: 3px solid #2f6fbf; padding: 2.4mm 3.2mm;
+    margin: 2.5mm 0; border-radius: 0 4px 4px 0; page-break-inside: avoid;
+  }
+  .callout.warn { background: #fff7ed; border-left-color: #c2660a; }
+  .callout.ok { background: #f0fdf4; border-left-color: #1e8e3e; }
+  .flow { display: flex; gap: 2mm; margin: 2.5mm 0 3mm; page-break-inside: avoid; }
+  .flow .step {
+    flex: 1; background: #eef2f7; border-radius: 4px; padding: 2.2mm 2.4mm;
+    font-size: 8.6pt; line-height: 1.35;
+  }
+  .flow .step b { display: block; color: #0b3a67; font-size: 8.9pt; margin-bottom: 0.6mm; }
+  .muted { color: #5b6778; font-size: 9pt; }
+  .footer { margin-top: 7mm; padding-top: 2.5mm; border-top: 1px solid #d7dee8; color: #6b7686; font-size: 8.5pt; }
+  .two-col { display: flex; gap: 5mm; }
+  .two-col > div { flex: 1; }
+  .pill { display: inline-block; background: #e0e7ff; color: #3730a3; border-radius: 10px; padding: 0.2mm 2mm; font-size: 8.3pt; font-weight: 600; margin-right: 1mm; }
+</style>
+</head>
+<body>
+
+<h1>Search, Paging &amp; Sorting</h1>
+<p class="subtitle">Quick notes · Spring Data JPA · ShopNest ProductCatalogService</p>
+
+<h2>1. The big picture</h2>
+<div class="flow">
+  <div class="step"><b>Request</b>query params or JSON body: <code>query</code>, <code>maxPrice</code>, <code>page</code>, <code>size</code>, <code>sortBy</code></div>
+  <div class="step"><b>Service</b>validate inputs, build a <code>Pageable</code>, wrap search term with <code>%</code></div>
+  <div class="step"><b>Repository</b>Spring Data runs the JPQL + <code>LIMIT / OFFSET / ORDER BY</code></div>
+  <div class="step"><b>Response</b><code>Page</code> mapped to <code>PagedModel&lt;ProductDto&gt;</code> (content + page metadata)</div>
+</div>
+
+<h2>2. Search</h2>
+<p>A search term becomes a case-insensitive-ish SQL <code>LIKE</code> pattern. Wrap it with wildcards before passing it to the repository:</p>
+<table>
+  <tr><th>Input</th><th>Pattern</th><th>Matches</th></tr>
+  <tr><td><code>mascara</code></td><td><code>%mascara%</code></td><td>anywhere in the name/description</td></tr>
+  <tr><td><code>mascara%</code> (manual)</td><td><code>%mascara%</code></td><td>starts with "mascara"</td></tr>
+  <tr><td><code>%mascara</code> (manual)</td><td><code>%mascara</code></td><td>ends with "mascara"</td></tr>
+</table>
+<pre><code>@Query("select p from Product p where p.state = :state "
+     + "and (:word is null or p.name like :word or p.description like :word) "
+     + "and (:maxPrice is null or p.price &lt;= :maxPrice)")
+Page&lt;Product&gt; search(State state, String word, BigDecimal maxPrice, Pageable pageable);</code></pre>
+<ul>
+  <li><code>:word is null</code> lets an omitted search term match everything — one query handles all filter combinations.</li>
+  <li>Always pass user input as a named parameter (<code>:word</code>). Never concatenate it into the query string — that is SQL injection.</li>
+  <li>Only search active products: filter on <code>state = ACTIVE</code> (soft-deleted rows are <code>INACTIVE</code>).</li>
+  <li><code>@EntityGraph(attributePaths = "category")</code> fetches the category in the same query, avoiding the N+1 problem when mapping each product to a DTO.</li>
+</ul>
+
+<h2>3. Paging</h2>
+<p>Never return every row. Split results into pages with <code>Pageable</code>:</p>
+<pre><code>int page = request.getPage() == null ? 0 : Math.max(request.getPage(), 0);
+int size = request.getSize() == null ? 20 : Math.min(Math.max(request.getSize(), 1), MAX_SIZE); // MAX_SIZE = 50
+
+Pageable pageable = PageRequest.of(page, size, Sort.by(sortBy).and(Sort.by("id")));</code></pre>
+<ul>
+  <li><strong>page is 0-based</strong> in Spring Data. The first page is <code>page=0</code>.</li>
+  <li><strong>Clamp inputs:</strong> negative page → 0; size below 1 → 1; size above max → max. This protects the database from <code>size=1000000</code>.</li>
+  <li>A repository method returning <code>Page&lt;T&gt;</code> automatically runs a second <code>count</code> query so the response knows <code>totalElements</code> and <code>totalPages</code>.</li>
+  <li><code>Page</code> also gives: <code>content</code>, <code>number</code>, <code>size</code>, <code>first</code>, <code>last</code>, <code>numberOfElements</code>.</li>
+</ul>
+<div class="callout">
+  <b>Deep pages get slow.</b> <code>OFFSET 100000</code> still makes the database walk those rows. For very large catalogs, prefer cursor/keyset pagination (e.g. "after price X and id Y").
+</div>
+
+<h2>4. Sorting</h2>
+<ul>
+  <li><code>sortBy</code> comes from user input, so validate it against an <strong>allow-list</strong> of real columns before building the <code>Sort</code>:</li>
+</ul>
+<pre><code>private static final Set&lt;String&gt; SORTABLE = Set.of("name", "price");
+
+String sortBy = request.getSortBy() == null ? "name" : request.getSortBy();
+if (!SORTABLE.contains(sortBy)) {
+    throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+        "You can sort by name or price, not by '" + sortBy + "'.");
+}</code></pre>
+<ul>
+  <li><strong>Why an allow-list?</strong> A raw field name reaches JPA's property path. Unknown or nested paths (<code>category.name</code>, <code>class.module</code>, …) either throw 500s or expose data you did not intend. Reject with <code>400 Bad Request</code>.</li>
+  <li><strong>Add a tie-breaker:</strong> <code>Sort.by(sortBy).and(Sort.by("id"))</code>. Without a unique second key, rows with equal prices can appear on two pages or be skipped between requests.</li>
+  <li>Direction defaults to ascending. To support descending safely, accept only explicit values such as <code>asc</code>/<code>desc</code> and map them to <code>Sort.Direction</code>.</li>
+</ul>
+
+<h2>5. Controller surface</h2>
+<div class="two-col">
+  <div>
+    <h3>GET — query parameters</h3>
+    <pre><code>@GetMapping
+public PagedModel&lt;ProductDto&gt; search(SearchRequestDto request) {
+    return new PagedModel&lt;&gt;(
+        searchService.search(request).map(productMapper::toDto));
+}
+
+// /products/search?query=mascara&amp;page=0&amp;size=20&amp;sortBy=price</code></pre>
+  </div>
+  <div>
+    <h3>POST — JSON body</h3>
+    <pre><code>@PostMapping
+public PagedModel&lt;ProductDto&gt; search(@RequestBody SearchRequestDto request) {
+    return new PagedModel&lt;&gt;(
+        searchService.search(request).map(productMapper::toDto));
+}
+
+// { "query": "mascara", "page": 0, "size": 20, "sortBy": "price" }</code></pre>
+  </div>
+</div>
+<ul>
+  <li>Keep controllers thin: delegate validation + <code>Pageable</code> building to the service; keep DTOs at the boundary.</li>
+  <li><code>Page.map(...)</code> converts entities to DTOs while preserving pagination metadata.</li>
+  <li><code>PagedModel</code> serializes as a HAL-style <code>{ "content": [...], "page": { "size", "number", "totalElements", "totalPages" } }</code>.</li>
+</ul>
+
+<h2>6. Spring's built-in <code>Pageable</code> argument</h2>
+<p>As an alternative to a custom DTO, a controller method can accept <code>Pageable</code> directly. Spring resolves it from <code>?page=&amp;size=&amp;sort=price,desc</code>:</p>
+<pre><code>@GetMapping("/products")
+public PagedModel&lt;ProductDto&gt; getProducts(@RequestParam(required = false) BigDecimal minPrice,
+                                          @RequestParam(required = false) BigDecimal maxPrice,
+                                          Pageable pageable) { ... }</code></pre>
+<div class="callout warn">
+  <b>Trade-off:</b> built-in <code>Pageable</code> is less code, but it binds <code>sort</code> straight to property names and has no allow-list or size cap by default. With a custom DTO + service you control validation and limits — prefer that for public endpoints.
+</div>
+
+<h2>7. Cheat sheet</h2>
+<table>
+  <tr><th>Concern</th><th>Do this</th><th>Avoid</th></tr>
+  <tr><td>Search wildcard</td><td><code>"%" + term.trim() + "%"</code></td><td>String-concatenating into JPQL</td></tr>
+  <tr><td>Empty search</td><td><code>:word is null</code> or <code>StringUtils.hasText</code></td><td>Separate query per filter combination</td></tr>
+  <tr><td>Page number</td><td>Clamp to <code>&gt;= 0</code>, remember it is 0-based</td><td>Passing raw user ints</td></tr>
+  <tr><td>Page size</td><td>Default 20, clamp 1…50</td><td>Unbounded <code>size</code></td></tr>
+  <tr><td>Sort field</td><td>Allow-list → <code>400</code> if invalid</td><td>Trusting <code>sortBy</code> blindly</td></tr>
+  <tr><td>Stable order</td><td><code>Sort.by(field).and(Sort.by("id"))</code></td><td>Sorting on a non-unique column only</td></tr>
+  <tr><td>Relations</td><td><code>@EntityGraph</code> on paged queries</td><td>Lazy-loading category per row</td></tr>
+</table>
+
+<div class="footer">
+  Files: <code>controllers/SearchController.java</code> · <code>services/SearchService.java</code> ·
+  <code>repositories/ProductRepository.java</code> · <code>dtos/SearchRequestDto.java</code><br>
+  Generated notes for the ShopNest ProductCatalogService.
+</div>
+
+</body>
+</html>
